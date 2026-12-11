@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import LoadingSpinner from "../components/LoadingSpinner";
-import MessageBox from "../components/MessageBox";
+import MessageBox, { MessageBoxes } from "../components/MessageBox";
 import { useAuth } from "../../providers/AuthProvider";
 import Table from "../components/Table";
 import { isFromCategory } from "../../utils/role";
@@ -77,7 +77,7 @@ const SystemPointsPage = () => {
     return <NotAuthorized />;
 
   if (loading) return <LoadingSpinner />;
-  if (error) return <MessageBox message={error} color="detail-minor" />;
+  if (error) return <MessageBox message={error} type="error" />;
 
   const filteredData = todasPontuacoes.filter((p) =>
     p.nomeTurma.toLowerCase().includes(searchTerm.toLowerCase())
@@ -130,24 +130,11 @@ const SystemPointsPage = () => {
 
   return (
     <div className="container mx-auto p-4">
-      {messages.error && (
-        <MessageBox
-          message={messages.error}
-          color="detail-minor"
-          onClose={() => setMessages({ ...messages, error: null })}
-        />
-      )}
-      {messages.success && (
-        <MessageBox
-          message={messages.success}
-          color="lime-400"
-          onClose={() => setMessages({ ...messages, success: null })}
-        />
-      )}
+      <MessageBoxes messages={messages} onDismiss={type => setMessages(previous => ({ ...previous, [type]: null }))} />
       <h1 className="text-2xl font-bold mb-4">Lançar Pontos de Sistema</h1>
 
       {schoolYearError && (
-        <MessageBox message={schoolYearError} color="detail-minor" />
+        <MessageBox message={schoolYearError} type="error" />
       )}
 
       {!schoolYearError && !hasOpenSchoolYear && (

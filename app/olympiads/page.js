@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Button from "../components/Button";
 import LoadingSpinner from "../components/LoadingSpinner";
-import MessageBox from "../components/MessageBox";
+import { MessageBoxes } from "../components/MessageBox";
 import Modal from "../components/Modal";
 import NotAuthorized from "../components/NotAuthorized";
 import { useAuth } from "../../providers/AuthProvider";
@@ -99,12 +99,7 @@ export default function OlympiadsPage() {
 
   return (
     <main className="container mx-auto px-4 py-6 sm:px-6">
-      {message.error && (
-        <MessageBox message={message.error} color="detail-minor" onClose={() => setMessage({ error: null })} />
-      )}
-      {message.success && (
-        <MessageBox message={message.success} color="lime-400" onClose={() => setMessage({ success: null })} />
-      )}
+      <MessageBoxes messages={message} onDismiss={type => setMessage(previous => ({ ...previous, [type]: null }))} />
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -186,7 +181,7 @@ export default function OlympiadsPage() {
         />
       </Modal>
 
-      <Modal title="Excluir olimpíada" isOpen={Boolean(deleting)} onClose={() => setDeleting(null)} onSave={remove}>
+      <Modal destructive title="Excluir olimpíada" isOpen={Boolean(deleting)} onClose={() => setDeleting(null)} onSave={remove}>
         <p className="text-sm text-gray-700">
           Confirma a exclusão de <strong>{deleting?.nome}</strong>? Olimpíadas já usadas em pontuações não podem ser excluídas.
         </p>

@@ -66,3 +66,9 @@ body {
   .rocket-smoke { display: none; }
   .wizard-mascot { animation: none; }
 }
+
+@keyframes success-countdown {
+  to {
+    transform: scaleX(0);
+  }
+}
