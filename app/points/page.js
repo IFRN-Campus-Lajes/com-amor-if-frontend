@@ -244,22 +244,22 @@ const PointsPage = () => {
       {messages.error && (
         <MessageBox
           message={messages.error}
-          color="detail-minor"
-          onClose={() => setMessages({ ...messages, error: null })}
+          type="error"
+          onClose={() => setMessages(previous => ({ ...previous, error: null }))}
         />
       )}
       {messages.success && (
         <MessageBox
           message={messages.success}
-          color="lime-400"
-          onClose={() => setMessages({ ...messages, success: null })}
+          type="success"
+          onClose={() => setMessages(previous => ({ ...previous, success: null }))}
         />
       )}
 
       <h1 className="text-2xl font-bold mb-4">Lançar Pontuação</h1>
 
       {schoolYearError && (
-        <MessageBox message={schoolYearError} color="detail-minor" />
+        <MessageBox message={schoolYearError} type="error" />
       )}
 
       {!schoolYearError && !hasOpenSchoolYear && (
@@ -371,6 +371,7 @@ const PointsPage = () => {
 
       <Modal
         title={"Deletar Pontuação"}
+        destructive
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
         onSave={deletePoints}

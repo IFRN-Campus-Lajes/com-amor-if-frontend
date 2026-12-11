@@ -82,7 +82,7 @@ const ReportsPage = () => {
   ) {
     return <NoData />;
   }
-  if (error) return <MessageBox message={error} color="detail-minor" />;
+  if (error) return <MessageBox message={error} type="error" />;
 
   // Cálculo de métricas
   const turmasPontuacao = {};

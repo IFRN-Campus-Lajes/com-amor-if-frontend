@@ -100,10 +100,10 @@ export default function OlympiadsPage() {
   return (
     <main className="container mx-auto px-4 py-6 sm:px-6">
       {message.error && (
-        <MessageBox message={message.error} color="detail-minor" onClose={() => setMessage({ error: null })} />
+        <MessageBox message={message.error} type="error" onClose={() => setMessage({ error: null })} />
       )}
       {message.success && (
-        <MessageBox message={message.success} color="lime-400" onClose={() => setMessage({ success: null })} />
+        <MessageBox message={message.success} type="success" onClose={() => setMessage({ success: null })} />
       )}
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -186,7 +186,7 @@ export default function OlympiadsPage() {
         />
       </Modal>
 
-      <Modal title="Excluir olimpíada" isOpen={Boolean(deleting)} onClose={() => setDeleting(null)} onSave={remove}>
+      <Modal destructive title="Excluir olimpíada" isOpen={Boolean(deleting)} onClose={() => setDeleting(null)} onSave={remove}>
         <p className="text-sm text-gray-700">
           Confirma a exclusão de <strong>{deleting?.nome}</strong>? Olimpíadas já usadas em pontuações não podem ser excluídas.
         </p>

@@ -60,7 +60,7 @@ const ReportPage = () => {
   }, [numeroDaTurma]);
 
   if (loading) return <LoadingSpinner />;
-  if (error) return <MessageBox message={error} color="detail-minor" />;
+  if (error) return <MessageBox message={error} type="error" />;
 
   if (data.length === 0) {
     return (
@@ -69,7 +69,7 @@ const ReportPage = () => {
           Relatório da Turma{" "}
           {nomeDaTurma !== null ? nomeDaTurma : numeroDaTurma}
         </h1>
-        <MessageBox message="Não há dados para exibir" color="yellow" />
+        <MessageBox message="Não há dados para exibir" type="warning" />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <PontuacaoBarChart data={[]} title="Pontuação por Bimestre" />
           <PontuacaoLineChart data={[]} title="Evolução da Pontuação" />

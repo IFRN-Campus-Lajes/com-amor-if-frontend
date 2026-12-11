@@ -60,7 +60,7 @@ const Ranking = () => {
 
       <div className="p-3 sm:p-5 md:p-6">
         {isLoading && <LoadingSpinner />}
-        {errorMessage && <MessageBox message={errorMessage} color="detail-minor" onClose={() => setErrorMessage(null)} />}
+        {errorMessage && <MessageBox message={errorMessage} type="error" onClose={() => setErrorMessage(null)} />}
         {!isLoading && !errorMessage && turmas.length === 0 && (
           <div role="status" className="rounded-xl bg-gray-100 px-5 py-8 text-center text-gray-700">
             <p className="text-lg font-semibold">O ranking estará disponível em breve!</p>

@@ -1,5 +1,6 @@
 "use client";
 
+import Modal from "../components/Modal";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FaChevronDown,
@@ -295,5 +296,9 @@ function SimpleDialog({ title, close, save, children }) {
   return <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/50 p-3"><form role="dialog" aria-modal="true" aria-label={title} onSubmit={save} className="w-full max-w-xl rounded-2xl bg-white shadow-2xl"><header className="flex items-center justify-between border-b p-4 sm:p-5"><h2 className="text-xl font-black">{title}</h2><button type="button" onClick={close} className="grid h-10 w-10 place-items-center rounded-lg text-2xl hover:bg-gray-100" aria-label="Fechar">×</button></header><div className="p-4 sm:p-5">{children}</div><footer className="flex flex-col-reverse gap-3 border-t p-4 sm:flex-row sm:justify-end"><button type="button" onClick={close} className="min-h-11 rounded-lg border px-5 font-semibold">Cancelar</button><button className="min-h-11 rounded-lg bg-primary px-5 font-bold text-white">Salvar</button></footer></form></div>;
 }
 function Confirmation({ title, description, confirmLabel, close, confirm }) {
-  return <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-3"><div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"><h2 className="text-xl font-black">{title}</h2><p className="mt-3 text-sm text-gray-600">{description}</p><div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button type="button" onClick={close} className="min-h-11 rounded-lg border px-4 font-semibold">Cancelar</button><button type="button" onClick={confirm} className="min-h-11 rounded-lg bg-primary px-4 font-bold text-white">{confirmLabel}</button></div></div></div>;
+  return (
+    <Modal title={title} isOpen onClose={close} onSave={confirm} confirmLabel={confirmLabel}>
+      <p className="text-sm text-gray-700">{description}</p>
+    </Modal>
+  );
 }

@@ -7,6 +7,8 @@ import { useAuth } from "../../providers/AuthProvider";
 import { deletePrivateData, fetchPrivateData, patchPrivateData, postPrivateData, putPrivateData } from "../../utils/api";
 import { isFromCategory } from "../../utils/role";
 import LoadingSpinner from "../components/LoadingSpinner";
+import Modal from "../components/Modal";
+import useModalAccessibility from "../hooks/useModalAccessibility";
 import MessageBox from "../components/MessageBox";
 import NotAuthorized from "../components/NotAuthorized";
 import { isLastRuleCategory } from "../components/RuleSelect";
@@ -158,7 +160,7 @@ export default function WizardAreaPage() {
 
   return <div className="min-h-screen bg-slate-50 py-5 sm:py-8">
     <div className="container mx-auto max-w-6xl px-4">
-      {message && <MessageBox message={message.text} color={message.type === "error" ? "detail-minor" : "lime-400"} onClose={() => setMessage(null)} />}
+      {message && <MessageBox message={message.text} type={message.type} onClose={() => setMessage(null)} />}
       <header className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="flex min-w-0 items-center gap-3"><Image src="/mascots/modo-deus-wizard.png" alt="Mago da Área do Mago" width={80} height={80} priority className="wizard-mascot h-14 w-14 shrink-0 object-contain sm:h-20 sm:w-20" /><div className="min-w-0"><h1 className="flex items-center gap-2 text-2xl font-black text-gray-900 sm:gap-3 sm:text-3xl"><FaCrown className="shrink-0 text-accent" /> Área do Mago</h1><p className="mt-2 text-sm text-gray-600 sm:text-base">Defina as regras que movimentam a Corrida das Turmas.</p><a href="/wizard-area/automatic-rules" className="mt-2 inline-block text-sm font-semibold text-amber-800 underline hover:text-amber-950">Auditoria das regras automáticas</a></div></div>
       </header>
@@ -211,32 +213,6 @@ function Categories({ categories, sensos, openNew, edit, remove }) {
     return Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" });
   }) }));
   return <div><div className="mb-5 flex justify-end"><button type="button" onClick={() => openNew()} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-white sm:w-auto"><FaPlus /> Nova categoria</button></div><section className="space-y-5">{groupedBySense.map(({ senso, categories: senseCategories }) => <section key={senso.id} className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm"><header className="flex items-center justify-between gap-3 border-b bg-gray-50 px-4 py-3"><div><h2 className="text-sm font-bold text-gray-900">{senso.descricao}</h2><p className="mt-0.5 text-xs text-gray-500">{senseCategories.length} {senseCategories.length === 1 ? "categoria" : "categorias"}</p></div>{senso.ativo && <button type="button" onClick={() => openNew(senso.id)} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-primary hover:bg-emerald-50"><FaPlus /> Adicionar</button>}</header>{senseCategories.length === 0 ? <p className="p-5 text-sm text-gray-500">Nenhuma categoria neste senso.</p> : senseCategories.map((item) => <article key={`${item.senso.id}-${item.nome}`} className={`flex flex-col items-start justify-between gap-3 border-b border-gray-100 p-4 last:border-0 sm:flex-row sm:items-center ${!item.ativo ? "bg-gray-50" : ""}`}><h3 className="min-w-0 break-words text-sm font-semibold text-gray-900">{item.nome}</h3><div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2 py-1 text-xs font-bold ${item.ativo ? "bg-emerald-100 text-emerald-700" : "bg-gray-200 text-gray-600"}`}>{item.ativo ? "Ativa" : "Inativa"}</span><button onClick={() => edit(item)} className="grid h-10 w-10 place-items-center rounded-lg border" aria-label="Editar"><FaPen /></button><button onClick={() => remove(item)} className="grid h-10 w-10 place-items-center rounded-lg border text-red-700" aria-label="Excluir"><FaTrashCan /></button></div></article>)}</section>)}</section></div>;
-}
-
-function useModalAccessibility(close) {
-  const dialogRef = useRef(null);
-  const closeRef = useRef(close);
-  closeRef.current = close;
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    const previousFocus = document.activeElement;
-    document.body.style.overflow = "hidden";
-    const focusable = () => [...(dialogRef.current?.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') || [])];
-    focusable()[0]?.focus();
-    const handleKeyDown = (event) => {
-      if (event.key === "Escape") { event.preventDefault(); closeRef.current(); return; }
-      if (event.key !== "Tab") return;
-      const elements = focusable();
-      if (!elements.length) return;
-      const first = elements[0];
-      const last = elements[elements.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener("keydown", handleKeyDown); previousFocus?.focus?.(); };
-  }, []);
-  return dialogRef;
 }
 
 function CategoryDialog({ editing, form, setForm, sensos, save, close }) {
@@ -305,7 +281,10 @@ function CategoryPicker({ categories, value, select, clear }) {
 }
 
 function ConfirmationDialog({ title, description, confirmLabel, destructive, onConfirm, close }) {
-  const dialogRef = useModalAccessibility(close);
-  const confirm = async () => { await onConfirm(); close(); };
-  return <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-3"><div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="confirmation-title" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl sm:p-6"><h2 id="confirmation-title" className="text-xl font-black text-gray-900">{title}</h2><p className="mt-3 text-sm leading-relaxed text-gray-600">{description}</p><div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end"><button onClick={close} className="min-h-11 rounded-lg border px-4 py-2.5 font-semibold">Cancelar</button><button onClick={confirm} className={`min-h-11 rounded-lg px-4 py-2.5 font-bold text-white ${destructive ? "bg-red-600 hover:bg-red-700" : "bg-primary hover:bg-primary-dark"}`}>{confirmLabel}</button></div></div></div>;
+  return (
+    <Modal title={title} isOpen onClose={close} confirmLabel={confirmLabel}
+      destructive={destructive} onSave={async () => { await onConfirm(); close(); }}>
+      <p className="text-sm text-gray-700">{description}</p>
+    </Modal>
+  );
 }

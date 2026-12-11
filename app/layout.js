@@ -1,6 +1,7 @@
 import { Poppins } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "../providers/AuthProvider";
+import { MessageProvider } from "../providers/MessageProvider";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
 
@@ -19,11 +20,13 @@ export default function RootLayout({ children }) {
     <AuthProvider>
       <html lang="en" className="scroll-smooth">
         <body className={deafultFont.className}>
-          <div className="flex flex-col min-h-screen">
-            <Header />
-            <main className="flex-grow">{children}</main>
-            <Footer />
-          </div>
+          <MessageProvider>
+            <div className="flex flex-col min-h-screen">
+              <Header />
+              <main className="flex-grow">{children}</main>
+              <Footer />
+            </div>
+          </MessageProvider>
         </body>
       </html>
     </AuthProvider>

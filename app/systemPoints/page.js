@@ -77,7 +77,7 @@ const SystemPointsPage = () => {
     return <NotAuthorized />;
 
   if (loading) return <LoadingSpinner />;
-  if (error) return <MessageBox message={error} color="detail-minor" />;
+  if (error) return <MessageBox message={error} type="error" />;
 
   const filteredData = todasPontuacoes.filter((p) =>
     p.nomeTurma.toLowerCase().includes(searchTerm.toLowerCase())
@@ -133,21 +133,21 @@ const SystemPointsPage = () => {
       {messages.error && (
         <MessageBox
           message={messages.error}
-          color="detail-minor"
-          onClose={() => setMessages({ ...messages, error: null })}
+          type="error"
+          onClose={() => setMessages(previous => ({ ...previous, error: null }))}
         />
       )}
       {messages.success && (
         <MessageBox
           message={messages.success}
-          color="lime-400"
-          onClose={() => setMessages({ ...messages, success: null })}
+          type="success"
+          onClose={() => setMessages(previous => ({ ...previous, success: null }))}
         />
       )}
       <h1 className="text-2xl font-bold mb-4">Lançar Pontos de Sistema</h1>
 
       {schoolYearError && (
-        <MessageBox message={schoolYearError} color="detail-minor" />
+        <MessageBox message={schoolYearError} type="error" />
       )}
 
       {!schoolYearError && !hasOpenSchoolYear && (

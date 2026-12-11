@@ -150,14 +150,14 @@ const PointsValidationPage = () => {
       {messages.error && (
         <MessageBox
           message={messages.error}
-          color="detail-minor"
+          type="error"
           onClose={() => dismissMessage("error")}
         />
       )}
       {messages.success && (
         <MessageBox
           message={messages.success}
-          color="lime-400"
+          type="success"
           onClose={() => dismissMessage("success")}
         />
       )}
@@ -165,7 +165,7 @@ const PointsValidationPage = () => {
       <h1 className="text-2xl font-bold mb-4">Validação de Pontuações</h1>
 
       {schoolYearError && (
-        <MessageBox message={schoolYearError} color="detail-minor" />
+        <MessageBox message={schoolYearError} type="error" />
       )}
 
       {!schoolYearError && !hasOpenSchoolYear && (
@@ -251,6 +251,7 @@ const PointsValidationPage = () => {
 
       <Modal
         title={"Deletar Pontuação"}
+        destructive
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
         onSave={deletePoints}
