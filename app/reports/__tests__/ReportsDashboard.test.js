@@ -1,6 +1,11 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import ReportsDashboard from "../ReportsDashboard";
 
+jest.mock("recharts", () => ({
+  ...jest.requireActual("recharts"),
+  ResponsiveContainer: () => null,
+}));
+
 const year = { ano_letivo: 2025 };
 const point = (idTurma, nomeTurma, month, pontos, applied = true) => ({
   idTurma, nomeTurma, createdAt: `2025-${month}-15T12:00:00Z`, anoLetivo: year, pontos,
@@ -26,8 +31,16 @@ test("shows monthly rank changes, filters the extract and distinguishes an empty
     expect(ranking.getByText("Subiu 1")).toBeInTheDocument();
     expect(ranking.getByText("Desceu 1")).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "Comparar todas" }));
+    fireEvent.change(screen.getByLabelText("Medida da comparação"), { target: { value: "credit" } });
+    expect(ranking.getByText("Ganhos do mês · 2 turmas")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Comparar com outra turma"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ganhos por mês" }));
+    expect(screen.getByText(/fevereiro de 2025: Turma A 0 pts · Turma B 12 pts/)).toBeInTheDocument();
+
     fireEvent.change(screen.getByLabelText("Situação no extrato"), { target: { value: "Pendente" } });
-    expect(screen.getByText("1 registros no mês selecionado")).toBeInTheDocument();
+    expect(screen.getByText("1 registro no mês selecionado")).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "Pendente" })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Mês de cadastro"), { target: { value: "2025-03" } });

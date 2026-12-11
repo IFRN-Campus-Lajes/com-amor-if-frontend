@@ -91,3 +91,59 @@ export function toCsv(rows) {
     return '"' + cell.replaceAll('"', '""') + '"';
   }).join(";")).join("\r\n");
 }
+
+export function reportInsights(points) {
+  const bySense = new Map();
+  const byRule = new Map();
+  for (const point of points) {
+    if (point.status !== "Aplicado") continue;
+    const sense = bySense.get(point.sense) ?? { name: point.sense, balance: 0, classes: new Set() };
+    sense.balance += point.value;
+    sense.classes.add(point.id);
+    bySense.set(point.sense, sense);
+
+    if (point.value <= 0) continue;
+    const key = JSON.stringify([point.sense, point.rule]);
+    const rule = byRule.get(key) ?? { sense: point.sense, name: point.rule, credit: 0, count: 0 };
+    rule.credit += point.value;
+    rule.count += 1;
+    byRule.set(key, rule);
+  }
+
+  const senses = [...bySense.values()].map(sense => ({
+    name: sense.name,
+    average: sense.balance / sense.classes.size,
+    coverage: sense.classes.size,
+  })).sort((a, b) => b.average - a.average);
+  return {
+    best: senses[0],
+    improvement: senses.length > 1 && senses[0].average !== senses.at(-1).average ? senses.at(-1) : null,
+    rules: [...byRule.values()].sort((a, b) => b.credit - a.credit || b.count - a.count),
+  };
+}
+
+export function monthlySeries(points, months, classIds) {
+  const byMonth = new Map();
+  for (const point of points) {
+    if (point.status !== "Aplicado") continue;
+    const balances = byMonth.get(point.month) ?? new Map();
+    const totals = balances.get(point.id) ?? { net: 0, credit: 0 };
+    totals.net += point.value;
+    totals.credit += Math.max(0, point.value);
+    balances.set(point.id, totals);
+    byMonth.set(point.month, balances);
+  }
+
+  const running = new Map(classIds.map(id => [id, 0]));
+  return months.map(month => {
+    const values = {};
+    for (const [index, id] of classIds.entries()) {
+      const totals = byMonth.get(month)?.get(id);
+      const accumulated = running.get(id) + (totals?.net ?? 0);
+      running.set(id, accumulated);
+      values[`saldo${index}`] = accumulated;
+      values[`ganhos${index}`] = totals?.credit ?? 0;
+    }
+    return { month, label: monthLabel(month), ...values };
+  });
+}

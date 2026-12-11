@@ -2,17 +2,36 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { FaArrowDown, FaArrowUp, FaArrowTrendDown, FaArrowTrendUp, FaChartColumn, FaMinus, FaTableList } from "react-icons/fa6";
+import ClassComparison from "./ClassComparison";
+import ReportInsights from "./ReportInsights";
 import LoadingSpinner from "../components/LoadingSpinner";
 import { monthLabel, monthsBetween, normalizePoints, rankClasses, reportMonth, senseColors, summarize, toCsv } from "./reportData";
 
 const apiUrl = process.env.NEXT_PUBLIC_REACT_APP_API_URL;
 const number = new Intl.NumberFormat("pt-BR");
 const dates = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Fortaleza" });
-const optionsStyle = "mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900";
+const optionsStyle = "report-select mt-1 w-full";
 const panel = "min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6";
 const action = "rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-primary-dark hover:bg-slate-50";
 const signed = (value) => (value > 0 ? "+" : "") + number.format(value);
+
+function Movement({ value }) {
+  const Icon = value > 0 ? FaArrowUp : value < 0 ? FaArrowDown : FaMinus;
+  const label = value > 0 ? `Subiu ${value}` : value < 0 ? `Desceu ${-value}` : "Sem mudança";
+  const style = value > 0 ? "bg-emerald-50 text-emerald-800" : value < 0 ? "bg-rose-50 text-rose-800" : "bg-slate-100 text-slate-600";
+  return <span title={label} className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-semibold ${style}`}>
+    <Icon aria-hidden="true" className="size-3" />
+    <span className="sr-only">{label}</span>
+    {value !== 0 && <span aria-hidden="true">{Math.abs(value)}</span>}
+  </span>;
+}
+
+const measures = {
+  balance: "Saldo acumulado",
+  net: "Saldo do mês",
+  credit: "Ganhos do mês",
+};
 
 async function read(endpoint, signal) {
   const response = await fetch(apiUrl + endpoint, { signal });
@@ -45,7 +64,7 @@ function Table({ headers, children }) {
 }
 
 const cell = "px-4 py-3 tabular-nums";
-const rankingHeader = ["Posição estimada", "Turma", "Saldo acumulado", "Saldo do mês", "Mudança na posição", "Variação do saldo acumulado"];
+const rankingHeader = ["Posição estimada", "Turma", "Saldo acumulado", "Saldo do mês", "Ganhos do mês", "Mudança na posição", "Variação do saldo acumulado"];
 const extractHeader = ["Data do cadastro", "Turma", "Senso", "Regra", "Bimestre", "Pontos", "Situação"];
 const extractCells = point => [
   dates.format(new Date(point.date)), point.name, point.sense, point.rule,
@@ -92,6 +111,8 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
   const [status, setStatus] = useState("");
   const [sortBy, setSortBy] = useState("position");
   const [limit, setLimit] = useState(15);
+  const [rankingView, setRankingView] = useState("table");
+  const [measure, setMeasure] = useState("balance");
 
   const years = useMemo(() => [...new Set([data.currentYear, ...data.points.map(p => p.year), ...data.history.map(p => p.year)].filter(Boolean))].sort().reverse(), [data]);
   const year = years.includes(yearChoice) ? yearChoice : data.currentYear || years[0] || "";
@@ -117,12 +138,15 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
   for (const point of points) if (!classMap.has(point.id)) classMap.set(point.id, point);
   const classes = [...classMap.values()];
   const prior = new Map(rankClasses(activePoints, classes, comparison).map(item => [item.id, item]));
-  const rankings = rankClasses(activePoints, classes, month).map(item => ({
-    ...item,
-    net: summarize(activePoints.filter(point => point.id === item.id && point.month === month)).balance,
-    movement: prior.get(item.id).position - item.position,
-    difference: item.balance - prior.get(item.id).balance,
-  }));
+  const rankings = rankClasses(activePoints, classes, month).map(item => {
+    const monthTotals = summarize(activePoints.filter(point => point.id === item.id && point.month === month));
+    return { ...item, net: monthTotals.balance, credit: monthTotals.credit,
+      movement: prior.get(item.id).position - item.position,
+      difference: item.balance - prior.get(item.id).balance };
+  });
+  const allComparison = [...rankings].sort((a, b) => b[measure] - a[measure]);
+  const comparisonMax = Math.max(1, ...allComparison.map(item => Math.abs(item[measure])));
+  const hasNegative = allComparison.at(-1)?.[measure] < 0;
   const displayedRanking = [...rankings].sort((a, b) => {
     if (sortBy === "net") return b.net - a.net || a.position - b.position;
     if (sortBy === "rise" && comparisonHasData) return b.movement - a.movement || a.position - b.position;
@@ -140,9 +164,6 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
     name, ...summarize(monthPoints.filter(point => point.sense === name)),
   }));
   const barMax = Math.max(1, ...sensesSummary.flatMap(item => [item.credit, item.debit]));
-  const series = months.filter(item => item <= month).map(item => ({
-    label: monthLabel(item).split(" ")[0], balance: summarize(inScope.filter(point => point.month <= item)).balance,
-  }));
   const canCompare = comparisonHasData && currentHasData && !archived;
   const riser = canCompare && [...rankings].filter(item => item.movement > 0).sort((a, b) => b.movement - a.movement)[0];
   const faller = canCompare && [...rankings].filter(item => item.movement < 0).sort((a, b) => a.movement - b.movement)[0];
@@ -157,7 +178,7 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
     const balances = [["Senso", "Créditos", "Descontos", "Saldo do mês"],
       ...sensesSummary.map(item => [item.name, item.credit, -item.debit, item.balance])];
     if (!classId && currentHasData) balances.push([], rankingHeader, ...displayedRanking.map(item =>
-      [item.position, item.name, item.balance, item.net, canCompare ? item.movement : "", canCompare ? item.difference : ""]));
+      [item.position, item.name, item.balance, item.net, item.credit, canCompare ? item.movement : "", canCompare ? item.difference : ""]));
     const csv = toCsv([...headings, [], ...balances, [], extractHeader, ...periodRows.map(extractCells)]);
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const link = document.createElement("a");
@@ -169,10 +190,10 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
 
   return <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-8 sm:py-9">
     {classId && <Link className="text-sm font-semibold text-primary-dark underline" href="/reports">Voltar à visão geral</Link>}
-    <header className="rounded-2xl bg-primary-dark px-5 py-7 text-white sm:px-8">
+    <header className="rounded-2xl bg-gradient-to-br from-primary-dark via-primary-dark to-primary px-5 py-8 text-white shadow-sm sm:px-8">
       <p className="text-sm font-semibold text-white/80">Corrida das Turmas</p>
       <h1 className="mt-1 break-words text-3xl font-black">{classId ? className || "Relatório da turma" : "Relatório de pontuações"}</h1>
-      <p className="mt-2 max-w-3xl text-sm text-white/90">Histórico reconstruído pelo mês de cadastro, considerando a situação atual dos lançamentos.</p>
+      <p className="mt-2 max-w-3xl text-sm text-white/90">Histórico reconstruído · mês de cadastro e situação atual.</p>
     </header>
     <section className={panel + " print:hidden"} aria-label="Filtros do relatório">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -206,10 +227,15 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
       {monthPoints.length === 0 && <div className="mt-3"><Notice>Nenhum lançamento cadastrado neste mês para os filtros selecionados.</Notice></div>}
       {monthPoints.length > 0 && !summary.count && <div className="mt-3"><Notice>Há lançamentos no extrato, mas nenhum está aplicado.</Notice></div>}
       <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[["Saldo acumulado", accumulated], ["Saldo do mês", summary.balance], ["Créditos no mês", summary.credit], ["Descontos no mês", -summary.debit]].map(([label, value]) =>
-          <div key={label} className="rounded-xl bg-slate-50 px-4 py-3">
-            <dt className="text-xs font-medium text-slate-600 sm:text-sm">{label}</dt>
-            <dd className="mt-1 text-2xl font-black tabular-nums text-primary-dark">{number.format(value)}</dd>
+        {[
+          ["Saldo acumulado", accumulated, "bg-primary-dark text-white"],
+          ["Saldo do mês", summary.balance, "bg-slate-100 text-slate-900"],
+          ["Ganhos do mês", summary.credit, "bg-emerald-50 text-emerald-900"],
+          ["Descontos do mês", -summary.debit, "bg-rose-50 text-rose-900"],
+        ].map(([label, value, colors]) =>
+          <div key={label} className={`rounded-xl px-4 py-3 ${colors}`}>
+            <dt className="text-xs font-medium sm:text-sm">{label}</dt>
+            <dd className="mt-1 text-2xl font-extrabold tabular-nums">{number.format(value)}</dd>
           </div>)}
       </dl>
       {hasMonthlyComparison && <p className="mt-4 text-sm text-slate-700">
@@ -217,47 +243,55 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
         {" "}({signed(comparisonSummary.balance)} pts no mês de referência).
       </p>}
     </section>
+    <ReportInsights points={monthPoints} singleClass={Boolean(classId)} />
     {!classId && <section className={panel}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div><h2 className="text-xl font-bold">Ranking estimado</h2><p className="text-sm text-slate-600">{comparison ? "Comparação com " + monthLabel(comparison) : "Selecione outro mês para comparar posições."}</p></div>
-        <div className="print:hidden"><Select label="Ordenar por" value={canCompare || sortBy === "net" ? sortBy : "position"} onChange={setSortBy}>
+        <div className="flex flex-wrap gap-2 print:hidden" role="group" aria-label="Visualização do ranking">
+          <button type="button" className={action} aria-pressed={rankingView === "table"} onClick={() => setRankingView("table")}><FaTableList className="mr-2 inline" aria-hidden="true" />Ranking</button>
+          <button type="button" className={action} aria-pressed={rankingView === "compare"} onClick={() => setRankingView("compare")}><FaChartColumn className="mr-2 inline" aria-hidden="true" />Comparar todas</button>
+        </div>
+        {rankingView === "table" && <div className="print:hidden"><Select label="Ordenar por" value={canCompare || sortBy === "net" ? sortBy : "position"} onChange={setSortBy}>
           <option value="position">Posição</option><option value="net">Saldo do mês</option>
           {canCompare && <><option value="rise">Quem mais subiu</option><option value="fall">Quem mais desceu</option></>}
-        </Select></div>
+        </Select></div>}
       </div>
       {(riser || faller) && <div className="mb-4 flex flex-wrap gap-2 text-sm">
-        {riser && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-950"><strong>Maior subida</strong> · {riser.name} (+{riser.movement})</p>}
-        {faller && <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-950"><strong>Maior queda</strong> · {faller.name} ({faller.movement})</p>}
+        {riser && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-950"><FaArrowTrendUp className="mr-1 inline" aria-hidden="true" /><strong>Maior subida</strong> · {riser.name} (+{riser.movement})</p>}
+        {faller && <p className="rounded-lg bg-rose-50 px-3 py-2 text-rose-950"><FaArrowTrendDown className="mr-1 inline" aria-hidden="true" /><strong>Maior queda</strong> · {faller.name} ({faller.movement})</p>}
       </div>}
       {!currentHasData ? <Notice>Ainda não há pontuações aplicadas até este mês para montar o ranking.</Notice> :
-        <Table headers={rankingHeader}>{displayedRanking.map(item => <tr key={item.id}>
+        rankingView === "compare" ? <div>
+          <div className="mb-3 max-w-xs print:hidden"><Select label="Medida da comparação" value={measure} onChange={setMeasure}>
+            {Object.entries(measures).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </Select></div>
+          <p className="mb-3 text-sm text-slate-600">{measures[measure]} · {classes.length} turmas</p>
+          <ol className="space-y-3">{allComparison.map(item => <li key={item.id}>
+            <div className="flex items-baseline justify-between gap-2 text-sm">
+              <Link href={`/reports/${item.id}?${new URLSearchParams({ mes: month, ...(sense && { senso: sense }) })}`} className="font-semibold text-primary-dark underline">{item.name}</Link>
+              <strong className="shrink-0 tabular-nums">{signed(item[measure])} pts</strong>
+            </div>
+            <div aria-hidden="true" className="relative mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
+              <div className={`absolute h-full rounded-full ${item[measure] < 0 ? "bg-rose-600" : "bg-primary"}`} style={{
+                width: `${Math.abs(item[measure]) / comparisonMax * (hasNegative ? 50 : 100)}%`,
+                ...(item[measure] < 0 ? { right: "50%" } : { left: hasNegative ? "50%" : 0 }),
+              }} />
+            </div>
+          </li>)}</ol>
+        </div> : <Table headers={rankingHeader}>{displayedRanking.map(item => <tr key={item.id}>
           <td className={cell + " font-bold"}>{item.position}º</td>
           <td className={cell}><Link href={`/reports/${item.id}?${new URLSearchParams({ mes: month, ...(sense && { senso: sense }) })}`} className="font-semibold text-primary-dark underline">{item.name}</Link></td>
-          <td className={cell}>{number.format(item.balance)}</td><td className={cell}>{signed(item.net)}</td>
-          <td className={cell}>{canCompare ? item.movement === 0 ? "Sem mudança" : item.movement > 0 ? `Subiu ${item.movement}` : `Desceu ${-item.movement}` : "—"}</td>
+          <td className={cell}>{number.format(item.balance)}</td><td className={cell}>{signed(item.net)}</td><td className={cell}>{signed(item.credit)}</td>
+          <td className={cell}>{canCompare ? <Movement value={item.movement} /> : "—"}</td>
           <td className={cell}>{canCompare ? signed(item.difference) : "—"}</td>
         </tr>)}</Table>}
       {comparison && !canCompare && <p className="mt-3 text-sm text-slate-600">Ainda faltam pontuações aplicadas para comparar os períodos.</p>}
     </section>}
-    {classId && <section className={panel}>
-      <h2 className="text-xl font-bold">Evolução do saldo</h2>
-      {!archived && classRank && currentHasData && <p className="mt-1 text-sm text-slate-600">{classRank.position}º lugar estimado{canCompare ? ` · ${signed(classRank.difference)} pts desde ${monthLabel(comparison)}` : ""}</p>}
-      {series.length < 2 || !inScope.some(point => point.status === "Aplicado" && point.month <= month)
-        ? <div className="mt-3"><Notice>É preciso ter pelo menos dois meses disponíveis e pontuações aplicadas para mostrar a evolução.</Notice></div>
-        : <div className="mt-4 h-60 w-full min-w-0">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={series} margin={{ right: 15 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis width={44} tick={{ fontSize: 11 }} />
-              <Tooltip /><Line type="linear" dataKey="balance" name="Saldo acumulado" stroke={senseColors[sense] ?? "#117968"} strokeWidth={3} isAnimationActive={false} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>}
-      {series.length >= 2 && inScope.some(point => point.status === "Aplicado" && point.month <= month) && <details className="mt-3 text-sm">
-        <summary className="cursor-pointer font-semibold text-primary-dark">Ver dados do gráfico</summary>
-        <ul className="mt-2 space-y-1">{series.map(item => <li key={item.label}>{item.label}: {number.format(item.balance)} pontos</li>)}</ul>
-      </details>}
-    </section>}
+    {classId && !archived && classRank && currentHasData && <p className="px-1 text-sm font-semibold text-slate-700">
+      {classRank.position}º lugar estimado {canCompare && <Movement value={classRank.movement} />}
+    </p>}
+    <ClassComparison key={`${year}:${classId ?? ""}`} classes={classes} points={activePoints}
+      month={month} months={months} classId={classId} />
     <section className={panel}>
       <h2 className="text-xl font-bold">Créditos e descontos por Senso</h2>
       <p className="mt-1 text-sm text-slate-600">Descontos à esquerda. Créditos à direita.</p>
@@ -274,7 +308,7 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
     </section>
     <section className={panel}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div><h2 className="text-xl font-bold">Extrato de lançamentos</h2><p className="text-sm text-slate-600">{periodRows.length} registros no mês selecionado</p></div>
+        <div><h2 className="text-xl font-bold">Extrato de lançamentos</h2><p className="text-sm text-slate-600">{periodRows.length} {periodRows.length === 1 ? "registro" : "registros"} no mês selecionado</p></div>
         <div className="print:hidden"><Select label="Situação no extrato" value={status} onChange={value => { setStatus(value); setLimit(15); }}>
           <option value="">Todas</option><option>Aplicado</option><option>Pendente</option><option>Anulado</option>
         </Select></div>
