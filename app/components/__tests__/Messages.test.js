@@ -6,7 +6,7 @@ import Modal from "../Modal";
 test("deduplicates concurrent errors and clears messages when their source unmounts", () => {
   const closeFirst = jest.fn();
   const closeSecond = jest.fn();
-  const { rerender } = render(
+  const { container, rerender } = render(
     <MessageProvider>
       <MessageBox type="error" message="Sem conexão" onClose={closeFirst} />
       <MessageBox type="error" message="Sem conexão" onClose={closeSecond} />
@@ -14,6 +14,7 @@ test("deduplicates concurrent errors and clears messages when their source unmou
     </MessageProvider>
   );
 
+  expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
   expect(screen.getAllByRole("alert")).toHaveLength(1);
   expect(screen.getByRole("status")).toHaveTextContent("Confira o bimestre");
   fireEvent.click(screen.getAllByRole("button", { name: "Fechar aviso" })[0]);
@@ -28,7 +29,7 @@ test("deduplicates concurrent errors and clears messages when their source unmou
 test("announces success without stealing focus and pauses dismissal while focused", () => {
   jest.useFakeTimers();
   try {
-    const { rerender } = render(<MessageProvider><button>Salvar</button>{null}</MessageProvider>);
+    const { container, rerender } = render(<MessageProvider><button>Salvar</button>{null}</MessageProvider>);
     const trigger = screen.getByRole("button", { name: "Salvar" });
     trigger.focus();
     rerender(
@@ -40,11 +41,17 @@ test("announces success without stealing focus and pauses dismissal while focuse
 
     expect(trigger).toHaveFocus();
     expect(screen.getByRole("status")).toHaveTextContent("Salvo");
+    const progress = container.querySelector('[aria-hidden="true"]');
+    expect(progress).toHaveStyle({ animationPlayState: "running" });
+    act(() => jest.advanceTimersByTime(400));
     act(() => screen.getByRole("button", { name: "Fechar aviso" }).focus());
+    expect(progress).toHaveStyle({ animationPlayState: "paused" });
     act(() => jest.advanceTimersByTime(1000));
     expect(screen.getByRole("status")).toBeInTheDocument();
     act(() => trigger.focus());
-    act(() => jest.advanceTimersByTime(1000));
+    act(() => jest.advanceTimersByTime(599));
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    act(() => jest.advanceTimersByTime(1));
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   } finally {
     jest.useRealTimers();

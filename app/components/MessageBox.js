@@ -38,3 +38,9 @@ export default function MessageBox({ message, type = "info", onClose, timeout })
     }} />
   );
 }
+
+export function MessageBoxes({ messages, onDismiss }) {
+  return Object.entries(messages).map(([type, message]) => (
+    <MessageBox key={type} type={type} message={message} onClose={() => onDismiss(type)} />
+  ));
+}

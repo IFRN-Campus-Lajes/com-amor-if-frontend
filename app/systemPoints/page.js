@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import LoadingSpinner from "../components/LoadingSpinner";
-import MessageBox from "../components/MessageBox";
+import MessageBox, { MessageBoxes } from "../components/MessageBox";
 import { useAuth } from "../../providers/AuthProvider";
 import Table from "../components/Table";
 import { isFromCategory } from "../../utils/role";
@@ -130,20 +130,7 @@ const SystemPointsPage = () => {
 
   return (
     <div className="container mx-auto p-4">
-      {messages.error && (
-        <MessageBox
-          message={messages.error}
-          type="error"
-          onClose={() => setMessages(previous => ({ ...previous, error: null }))}
-        />
-      )}
-      {messages.success && (
-        <MessageBox
-          message={messages.success}
-          type="success"
-          onClose={() => setMessages(previous => ({ ...previous, success: null }))}
-        />
-      )}
+      <MessageBoxes messages={messages} onDismiss={type => setMessages(previous => ({ ...previous, [type]: null }))} />
       <h1 className="text-2xl font-bold mb-4">Lançar Pontos de Sistema</h1>
 
       {schoolYearError && (
