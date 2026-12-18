@@ -48,7 +48,7 @@ const HomePage = () => {
       {errorMessage && (
         <MessageBox
           message={errorMessage}
-          color="detail-minor"
+          type="error"
           onClose={() => setErrorMessage(null)}
         />
       )}

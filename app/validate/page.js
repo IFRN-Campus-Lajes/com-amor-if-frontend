@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Tab from "../components/Tab";
 import Table from "../components/Table";
-import MessageBox from "../components/MessageBox";
+import MessageBox, { MessageBoxes } from "../components/MessageBox";
 import NotAuthorized from "../components/NotAuthorized";
 import LoadingSpinner from "../components/LoadingSpinner";
 import Modal from "../components/Modal";
@@ -147,25 +147,12 @@ const PointsValidationPage = () => {
 
   return (
     <div className="container mx-auto p-4">
-      {messages.error && (
-        <MessageBox
-          message={messages.error}
-          color="detail-minor"
-          onClose={() => dismissMessage("error")}
-        />
-      )}
-      {messages.success && (
-        <MessageBox
-          message={messages.success}
-          color="lime-400"
-          onClose={() => dismissMessage("success")}
-        />
-      )}
+      <MessageBoxes messages={messages} onDismiss={dismissMessage} />
 
       <h1 className="text-2xl font-bold mb-4">Validação de Pontuações</h1>
 
       {schoolYearError && (
-        <MessageBox message={schoolYearError} color="detail-minor" />
+        <MessageBox message={schoolYearError} type="error" />
       )}
 
       {!schoolYearError && !hasOpenSchoolYear && (
@@ -251,6 +238,7 @@ const PointsValidationPage = () => {
 
       <Modal
         title={"Deletar Pontuação"}
+        destructive
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
         onSave={deletePoints}
