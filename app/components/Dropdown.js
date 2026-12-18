@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   FiMenu,
+  FiUser,
   FiX,
   FiChevronDown,
   FiPlusCircle,
@@ -168,11 +169,11 @@ export default function Dropdown({ user, logout, pathname, active }) {
             : "bg-white/10",
         )}
       >
-        {profile ? (
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-100 text-xs text-primary-dark">
+          {profile ? profile.initials : <FiUser aria-hidden size={18} />}
+        </span>
+        {profile && (
           <>
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-100 text-xs text-primary-dark">
-              {profile.initials}
-            </span>
             <span className="hidden max-w-28 truncate lg:block">
               {profile.name}
             </span>
@@ -184,8 +185,6 @@ export default function Dropdown({ user, logout, pathname, active }) {
               )}
             />
           </>
-        ) : (
-          <span className="pl-2">Menu</span>
         )}
         <MenuIcon aria-hidden size={20} className="lg:hidden" />
       </button>

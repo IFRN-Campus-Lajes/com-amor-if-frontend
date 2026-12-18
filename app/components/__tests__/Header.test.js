@@ -63,10 +63,12 @@ test("visitante mantém o relatório de origem ao entrar", () => {
   expect(screen.getByText("Entrar").getAttribute("href")).toContain(
     "state=%2Freports%2F12",
   );
-  fireEvent.click(screen.getByText("Menu"));
+  const trigger = screen.getByRole("button", { name: "Abrir menu" });
+  expect(trigger).not.toHaveTextContent("Menu");
+  fireEvent.click(trigger);
   expect(screen.queryByText("Sair")).not.toBeInTheDocument();
   fireEvent.click(screen.getAllByText("Sobre").at(-1));
-  expect(screen.getByText("Menu").closest("button")).toHaveAttribute(
+  expect(trigger).toHaveAttribute(
     "aria-expanded",
     "false",
   );
