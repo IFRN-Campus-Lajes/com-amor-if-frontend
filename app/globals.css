@@ -114,10 +114,6 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-@page {
-  margin: 18mm 13mm 20mm;
-}
-
 @media print {
   body:has(#report-document) #home,
   body:has(#report-document) > div > footer { display: none; }

@@ -28,6 +28,9 @@ test("shows monthly rank changes, filters the extract and distinguishes an empty
     render(<ReportsDashboard initialMonth="2025-02" />);
     await screen.findByRole("heading", { name: "Ranking estimado" });
     const ranking = within(screen.getByRole("heading", { name: "Ranking estimado" }).closest("section"));
+    expect(ranking.getByRole("link", { name: "Turma A" })).toHaveAttribute(
+      "href", "/reports/1?mes=2025-02&comparar=2025-01"
+    );
     expect(ranking.getByText("Subiu 1")).toBeInTheDocument();
     expect(ranking.getByText("Desceu 1")).toBeInTheDocument();
 

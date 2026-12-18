@@ -73,7 +73,7 @@ const extractCells = point => [
   point.value, point.status,
 ];
 
-export default function ReportsDashboard({ classId, initialMonth, initialSense }) {
+export default function ReportsDashboard({ classId, initialMonth, initialSense, initialComparison }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -101,13 +101,13 @@ export default function ReportsDashboard({ classId, initialMonth, initialSense }
     <button className={action} onClick={() => { setError(false); setRetry(retry + 1); }}>Tentar novamente</button>
   </main>;
   if (!data) return <LoadingSpinner />;
-  return <ReportContent key={classId ?? "geral"} data={data} classId={classId} initialMonth={initialMonth} initialSense={initialSense} />;
+  return <ReportContent key={classId ?? "geral"} data={data} classId={classId} initialMonth={initialMonth} initialSense={initialSense} initialComparison={initialComparison} />;
 }
 
-function ReportContent({ data, classId, initialMonth, initialSense }) {
+function ReportContent({ data, classId, initialMonth, initialSense, initialComparison }) {
   const [yearChoice, setYear] = useState("");
   const [monthChoice, setMonth] = useState(initialMonth ?? "");
-  const [comparisonChoice, setComparison] = useState("");
+  const [comparisonChoice, setComparison] = useState(initialComparison ?? "");
   const [sense, setSense] = useState(initialSense ?? "");
   const [status, setStatus] = useState("");
   const [sortBy, setSortBy] = useState("position");
@@ -129,6 +129,8 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
   const comparisonMonths = months.filter(item => item !== month);
   const previous = months[months.indexOf(month) - 1] ?? "";
   const comparison = comparisonChoice === "off" ? "" : comparisonMonths.includes(comparisonChoice) ? comparisonChoice : previous;
+  const classQuery = new URLSearchParams({ mes: month, comparar: comparison || "off" });
+  if (sense) classQuery.set("senso", sense);
   const scoped = classId ? points.filter(point => point.id === classId) : points;
   const senses = [...new Set([...Object.keys(senseColors), ...scoped.map(point => point.sense)])];
   const activePoints = sense ? points.filter(point => point.sense === sense) : points;
@@ -197,6 +199,7 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
   };
 
   return <div id="report-document" className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-8 sm:py-9">
+    <style>{`@page { margin: 18mm 13mm 20mm; }`}</style>
     {classId && <Link className="text-sm font-semibold text-primary-dark underline print:hidden" href="/reports">Voltar à visão geral</Link>}
     <header className="print:hidden rounded-2xl bg-gradient-to-br from-primary-dark via-primary-dark to-primary px-5 py-8 text-white shadow-sm sm:px-8">
       <div className="flex items-center gap-3 text-sm font-semibold text-white/90">
@@ -286,7 +289,7 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
           <p className="mb-3 text-sm text-slate-600">{measures[measure]} · {classes.length} turmas</p>
           <ol className="space-y-3">{allComparison.map(item => <li key={item.id}>
             <div className="flex items-baseline justify-between gap-2 text-sm">
-              <Link href={`/reports/${item.id}?${new URLSearchParams({ mes: month, ...(sense && { senso: sense }) })}`} className="font-semibold text-primary-dark underline">{item.name}</Link>
+              <Link href={`/reports/${item.id}?${classQuery}`} className="font-semibold text-primary-dark underline">{item.name}</Link>
               <strong className="shrink-0 tabular-nums">{signed(item[measure])} pts</strong>
             </div>
             <div aria-hidden="true" className="relative mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
@@ -298,7 +301,7 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
           </li>)}</ol>
         </div> : <div key="ranking" className="report-reveal"><Table headers={rankingHeader}>{displayedRanking.map(item => <tr key={item.id}>
           <td className={cell + " font-bold"}>{item.position}º</td>
-          <td className={cell}><Link href={`/reports/${item.id}?${new URLSearchParams({ mes: month, ...(sense && { senso: sense }) })}`} className="font-semibold text-primary-dark underline">{item.name}</Link></td>
+          <td className={cell}><Link href={`/reports/${item.id}?${classQuery}`} className="font-semibold text-primary-dark underline">{item.name}</Link></td>
           <td className={cell}>{number.format(item.balance)}</td><td className={cell}>{signed(item.net)}</td><td className={cell}>{signed(item.credit)}</td>
           <td className={cell}>{canCompare ? <Movement value={item.movement} /> : "—"}</td>
           <td className={cell}>{canCompare ? signed(item.difference) : "—"}</td>
