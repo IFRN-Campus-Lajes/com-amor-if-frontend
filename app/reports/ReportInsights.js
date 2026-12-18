@@ -7,9 +7,12 @@ export default function ReportInsights({ points, singleClass }) {
   const { best, improvement, rules } = reportInsights(points);
   if (!best) return null;
 
+  const improvementCriterion = singleClass
+    ? "Senso com o menor saldo de pontos aplicados no mês."
+    : "Senso com o menor saldo médio entre as turmas com pontos aplicados nele no mês.";
   const cards = [
     { title: "Ponto forte", data: best, Icon: FaArrowTrendUp, style: "text-emerald-800 bg-emerald-50" },
-    { title: "Onde melhorar", data: improvement, Icon: FaArrowTrendDown, style: "text-rose-800 bg-rose-50" },
+    { title: "Onde melhorar", data: improvement, titleHint: improvementCriterion, Icon: FaArrowTrendDown, style: "text-rose-800 bg-rose-50" },
   ];
   return <section aria-labelledby="report-insights">
     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
@@ -17,10 +20,10 @@ export default function ReportInsights({ points, singleClass }) {
       <p className="text-xs text-slate-600">{singleClass ? "Saldo por Senso" : "Saldo médio por turma com registros aplicados no Senso"}</p>
     </div>
     <div className="grid gap-3 md:grid-cols-3">
-      {cards.map(({ title, data, Icon, style }) => <article key={title} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      {cards.map(({ title, data, titleHint, Icon, style }) => <article key={title} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2">
           <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${style}`}><Icon aria-hidden="true" /></span>
-          <h3 className="text-sm font-semibold text-slate-700">{title}</h3>
+          <h3 className="text-sm font-semibold text-slate-700" title={titleHint}>{title}</h3>
         </div>
         {data ? <>
           <p className="mt-3 flex items-center gap-2 break-words font-bold text-slate-950">
@@ -28,7 +31,7 @@ export default function ReportInsights({ points, singleClass }) {
             {data.name}
           </p>
           <p className="mt-1 text-sm tabular-nums text-slate-600">{number.format(data.average)} pts{singleClass ? "" : ` · ${data.coverage} ${data.coverage === 1 ? "turma" : "turmas"}`}</p>
-        </> : <p className="mt-3 text-sm text-slate-600">Sem diferença entre os Sensos avaliados para destacar.</p>}
+        </> : <p className="mt-3 text-sm text-slate-600">São necessários ao menos dois Sensos com saldos diferentes.</p>}
       </article>)}
       <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex items-center gap-2">

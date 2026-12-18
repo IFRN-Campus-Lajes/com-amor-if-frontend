@@ -63,6 +63,7 @@ function Table({ headers, children }) {
   </div>;
 }
 
+const extractPageSize = 15;
 const cell = "px-4 py-3 tabular-nums";
 const rankingHeader = ["Posição estimada", "Turma", "Saldo acumulado", "Saldo do mês", "Ganhos do mês", "Mudança na posição", "Variação do saldo acumulado"];
 const extractHeader = ["Data do cadastro", "Turma", "Senso", "Regra", "Bimestre", "Pontos", "Situação"];
@@ -110,7 +111,8 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
   const [sense, setSense] = useState(initialSense ?? "");
   const [status, setStatus] = useState("");
   const [sortBy, setSortBy] = useState("position");
-  const [limit, setLimit] = useState(15);
+  const [extractPage, setExtractPage] = useState(1);
+  const [extractClass, setExtractClass] = useState("");
   const [rankingView, setRankingView] = useState("table");
   const [measure, setMeasure] = useState("balance");
 
@@ -158,8 +160,14 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
   const accumulated = summarize(inScope.filter(point => point.month <= month)).balance;
   const comparisonSummary = summarize(inScope.filter(point => point.month === comparison));
   const hasMonthlyComparison = comparison && monthPoints.length > 0 && inScope.some(point => point.month === comparison);
-  const periodRows = monthPoints.filter(point => !status || point.status === status)
-    .sort((a, b) => new Date(b.date) - new Date(a.date));
+  const extractClassName = classes.find(item => item.id === extractClass)?.name;
+  const periodRows = monthPoints.filter(point =>
+    (!status || point.status === status) && (!extractClassName || point.id === extractClass)
+  ).sort((a, b) => new Date(b.date) - new Date(a.date));
+  const pageCount = Math.max(1, Math.ceil(periodRows.length / extractPageSize));
+  const page = Math.min(extractPage, pageCount);
+  const firstRow = (page - 1) * extractPageSize;
+  const lastRow = Math.min(firstRow + extractPageSize, periodRows.length);
   const sensesSummary = (sense ? [sense] : senses).map(name => ({
     name, ...summarize(monthPoints.filter(point => point.sense === name)),
   }));
@@ -172,7 +180,7 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
   const exportReport = () => {
     const headings = [["Histórico reconstruído"], ["Ano letivo", year], ["Mês de cadastro", monthlyLabel],
       ["Comparação", comparison ? monthLabel(comparison) : "—"], ["Turma", className ?? "Todas"],
-      ["Senso", sense || "Todos"], ["Situação no extrato", status || "Todas"],
+      ["Senso", sense || "Todos"], ["Situação no extrato", status || "Todas"], ["Turma no extrato", className ?? extractClassName ?? "Todas"],
       ["Metodologia", "Mês de cadastro e situação atual dos lançamentos"]];
     if (hasMonthlyComparison) headings.push(["Variação do saldo mensal", summary.balance - comparisonSummary.balance]);
     const balances = [["Senso", "Créditos", "Descontos", "Saldo do mês"],
@@ -188,20 +196,20 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  return <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-8 sm:py-9">
-    {classId && <Link className="text-sm font-semibold text-primary-dark underline" href="/reports">Voltar à visão geral</Link>}
-    <header className="rounded-2xl bg-gradient-to-br from-primary-dark via-primary-dark to-primary px-5 py-8 text-white shadow-sm sm:px-8">
+  return <div id="report-document" className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-8 sm:py-9">
+    {classId && <Link className="text-sm font-semibold text-primary-dark underline print:hidden" href="/reports">Voltar à visão geral</Link>}
+    <header className="print:hidden rounded-2xl bg-gradient-to-br from-primary-dark via-primary-dark to-primary px-5 py-8 text-white shadow-sm sm:px-8">
       <p className="text-sm font-semibold text-white/80">Corrida das Turmas</p>
       <h1 className="mt-1 break-words text-3xl font-black">{classId ? className || "Relatório da turma" : "Relatório de pontuações"}</h1>
       <p className="mt-2 max-w-3xl text-sm text-white/90">Histórico reconstruído · mês de cadastro e situação atual.</p>
     </header>
     <section className={panel + " print:hidden"} aria-label="Filtros do relatório">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Select label="Ano letivo" value={year} onChange={value => { setYear(value); setMonth(""); setComparison(""); setLimit(15); }} disabled={!years.length}>
+        <Select label="Ano letivo" value={year} onChange={value => { setYear(value); setExtractClass(""); setMonth(""); setComparison(""); setExtractPage(1); }} disabled={!years.length}>
           {!years.length && <option value="">Sem ano disponível</option>}
           {years.map(item => <option key={item}>{item}</option>)}
         </Select>
-        <Select label="Mês de cadastro" value={month} onChange={value => { setMonth(value); setComparison(""); setLimit(15); }} disabled={!months.length}>
+        <Select label="Mês de cadastro" value={month} onChange={value => { setMonth(value); setComparison(""); setExtractPage(1); }} disabled={!months.length}>
           {!months.length && <option value="">Sem mês disponível</option>}
           {[...months].reverse().map(item => <option key={item} value={item}>{monthLabel(item)}{item === today ? " · parcial" : ""}</option>)}
         </Select>
@@ -209,7 +217,7 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
           <option value="off">Sem comparação</option>
           {[...comparisonMonths].reverse().map(item => <option key={item} value={item}>{monthLabel(item)}{item === today ? " · parcial" : ""}</option>)}
         </Select>
-        <Select label="Senso" value={sense} onChange={value => { setSense(value); setLimit(15); }}>
+        <Select label="Senso" value={sense} onChange={value => { setSense(value); setExtractPage(1); }}>
           <option value="">Todos os Sensos</option>
           {senses.map(item => <option key={item}>{item}</option>)}
         </Select>
@@ -219,9 +227,12 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
         <button className={action + " disabled:opacity-50"} disabled={!month} onClick={() => window.print()}>Imprimir ou salvar PDF</button>
       </div>
     </section>
-    <div className="hidden print:block">
-      {year} · {monthlyLabel}{month === today ? " · parcial" : ""} · {sense || "Todos os Sensos"}{comparison ? " · Comparação com " + monthLabel(comparison) : ""}
-    </div>
+    <header className="report-print-header hidden print:block">
+      <p>Com Amor, IF · Corrida das Turmas</p>
+      <h1>{classId ? className || "Relatório da turma" : "Relatório de pontuações"}</h1>
+      <p>{year} · {monthlyLabel}{month === today ? " · parcial" : ""} · {sense || "Todos os Sensos"}{comparison ? " · Comparação com " + monthLabel(comparison) : ""}</p>
+      <p>Histórico reconstruído pelo mês de cadastro e pela situação atual.</p>
+    </header>
     <section aria-labelledby="balance-heading" className={panel}>
       <h2 id="balance-heading" className="text-lg font-bold">Balanço de {monthlyLabel.toLowerCase()}{month === today ? " · parcial" : ""}</h2>
       {monthPoints.length === 0 && <div className="mt-3"><Notice>Nenhum lançamento cadastrado neste mês para os filtros selecionados.</Notice></div>}
@@ -261,7 +272,7 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
         {faller && <p className="rounded-lg bg-rose-50 px-3 py-2 text-rose-950"><FaArrowTrendDown className="mr-1 inline" aria-hidden="true" /><strong>Maior queda</strong> · {faller.name} ({faller.movement})</p>}
       </div>}
       {!currentHasData ? <Notice>Ainda não há pontuações aplicadas até este mês para montar o ranking.</Notice> :
-        rankingView === "compare" ? <div>
+        rankingView === "compare" ? <div key="compare" className="report-reveal">
           <div className="mb-3 max-w-xs print:hidden"><Select label="Medida da comparação" value={measure} onChange={setMeasure}>
             {Object.entries(measures).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </Select></div>
@@ -278,13 +289,13 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
               }} />
             </div>
           </li>)}</ol>
-        </div> : <Table headers={rankingHeader}>{displayedRanking.map(item => <tr key={item.id}>
+        </div> : <div key="ranking" className="report-reveal"><Table headers={rankingHeader}>{displayedRanking.map(item => <tr key={item.id}>
           <td className={cell + " font-bold"}>{item.position}º</td>
           <td className={cell}><Link href={`/reports/${item.id}?${new URLSearchParams({ mes: month, ...(sense && { senso: sense }) })}`} className="font-semibold text-primary-dark underline">{item.name}</Link></td>
           <td className={cell}>{number.format(item.balance)}</td><td className={cell}>{signed(item.net)}</td><td className={cell}>{signed(item.credit)}</td>
           <td className={cell}>{canCompare ? <Movement value={item.movement} /> : "—"}</td>
           <td className={cell}>{canCompare ? signed(item.difference) : "—"}</td>
-        </tr>)}</Table>}
+        </tr>)}</Table></div>}
       {comparison && !canCompare && <p className="mt-3 text-sm text-slate-600">Ainda faltam pontuações aplicadas para comparar os períodos.</p>}
     </section>}
     {classId && !archived && classRank && currentHasData && <p className="px-1 text-sm font-semibold text-slate-700">
@@ -309,15 +320,32 @@ function ReportContent({ data, classId, initialMonth, initialSense }) {
     <section className={panel}>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div><h2 className="text-xl font-bold">Extrato de lançamentos</h2><p className="text-sm text-slate-600">{periodRows.length} {periodRows.length === 1 ? "registro" : "registros"} no mês selecionado</p></div>
-        <div className="print:hidden"><Select label="Situação no extrato" value={status} onChange={value => { setStatus(value); setLimit(15); }}>
-          <option value="">Todas</option><option>Aplicado</option><option>Pendente</option><option>Anulado</option>
-        </Select></div>
+        <div className="grid w-full gap-2 sm:w-auto sm:grid-flow-col print:hidden">
+          {!classId && <Select label="Turma no extrato" value={extractClassName ? extractClass : ""} onChange={value => { setExtractClass(value); setExtractPage(1); }}>
+            <option value="">Todas as turmas</option>
+            {[...classes].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </Select>}
+          <Select label="Situação no extrato" value={status} onChange={value => { setStatus(value); setExtractPage(1); }}>
+            <option value="">Todas</option><option>Aplicado</option><option>Pendente</option><option>Anulado</option>
+          </Select>
+        </div>
       </div>
+      <p className="mb-2 hidden print:block">Turma: {className ?? extractClassName ?? "Todas"} · Situação: {status || "Todas"}</p>
       {periodRows.length === 0 ? <Notice>Nenhum lançamento para os filtros selecionados.</Notice> :
-        <Table headers={extractHeader}>{periodRows.map((point, index) => <tr key={index} className={index >= limit ? "hidden print:table-row" : ""}>
-          {extractCells(point).map((value, column) => <td key={column} className={cell}>{column === 5 ? signed(value) : value}</td>)}
-        </tr>)}</Table>}
-      {periodRows.length > limit && <button className={action + " mt-4 print:hidden"} onClick={() => setLimit(limit + 15)}>Mostrar mais lançamentos</button>}
+        <div key={JSON.stringify([year, month, sense, extractClass, status, page])} className="report-reveal">
+          <Table headers={extractHeader}>{periodRows.map((point, index) =>
+            <tr key={index} className={index < firstRow || index >= lastRow ? "hidden print:table-row" : ""}>
+              {extractCells(point).map((value, column) => <td key={column} className={cell}>{column === 5 ? signed(value) : value}</td>)}
+            </tr>
+          )}</Table>
+        </div>}
+      {pageCount > 1 && <nav aria-label="Paginação do extrato" className="mt-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <span className="text-sm text-slate-600" aria-live="polite">Página {page} de {pageCount} · {firstRow + 1}–{lastRow} de {periodRows.length}</span>
+        <div className="flex gap-2">
+          <button type="button" className={action} disabled={page === 1} onClick={() => setExtractPage(page - 1)}>Anterior</button>
+          <button type="button" className={action} disabled={page === pageCount} onClick={() => setExtractPage(page + 1)}>Próxima</button>
+        </div>
+      </nav>}
     </section>
   </div>;
 }

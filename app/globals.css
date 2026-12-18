@@ -94,3 +94,54 @@ body {
   background-color: #f1f5f9;
   color: #475569;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  #report-document button,
+  #report-document select,
+  #report-document a {
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease,
+      box-shadow 160ms ease, opacity 160ms ease, transform 160ms ease;
+  }
+
+  #report-document button:active:not(:disabled) { transform: translateY(1px); }
+  #report-document .report-reveal { animation: report-reveal 180ms ease-out both; }
+}
+
+#report-document button:disabled { opacity: 0.5; cursor: default; }
+
+@keyframes report-reveal {
+  from { opacity: 0.65; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@page {
+  margin: 18mm 13mm 20mm;
+}
+
+@media print {
+  body:has(#report-document) #home,
+  body:has(#report-document) > div > footer { display: none; }
+  body:has(#report-document) > div { display: block; min-height: 0; }
+  #report-document { padding: 0; max-width: none; color: #0f172a; }
+  #report-document .report-print-header {
+    padding-bottom: 10pt;
+    border-bottom: 2pt solid #166b47;
+    break-inside: avoid;
+  }
+  #report-document .report-print-header h1 { font-size: 21pt; font-weight: 700; color: #166b47; }
+  #report-document .report-print-header p { font-size: 9pt; }
+  #report-document section { padding: 0; border: 0; box-shadow: none; }
+  #report-document h2, #report-document h3 { break-after: avoid; }
+  #report-document article, #report-document dl > div, #report-document li, #report-document tr { break-inside: avoid; }
+  #report-document [role="region"] { overflow: visible; }
+  #report-document table { table-layout: fixed; font-size: 8pt; line-height: 1.3; }
+  #report-document thead { display: table-header-group; }
+  #report-document th, #report-document td {
+    padding: 4pt 3pt;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-bottom: 0.5pt solid #cbd5e1;
+  }
+  #report-document .bg-primary-dark { color: #166b47; background: transparent; }
+  #report-document a { color: inherit; text-decoration: none; }
+}

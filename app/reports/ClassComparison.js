@@ -53,7 +53,7 @@ export default function ClassComparison({ classes, points, month, months, classI
     {!anyApplied || (!gains && data.length < 2)
       ? <p className="rounded-xl bg-slate-100 p-4 text-sm text-slate-700">Dados insuficientes para mostrar esta evolução.</p>
       : <>
-        <div className="h-64 w-full min-w-0 sm:h-72">
+        <div key={mode} className="report-reveal h-64 w-full min-w-0 sm:h-72 print:hidden">
           <ResponsiveContainer width="100%" height="100%">
             <Chart data={data} margin={{ right: 14 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -67,12 +67,15 @@ export default function ClassComparison({ classes, points, month, months, classI
             </Chart>
           </ResponsiveContainer>
         </div>
-        <details className="mt-2 text-sm">
+        <details className="mt-2 text-sm print:hidden">
           <summary className="cursor-pointer font-semibold text-primary-dark">Valores por mês</summary>
           <ul className="mt-2 space-y-1">{data.map(item => <li key={item.month}>
             {item.label}: {names.map((name, index) => `${name} ${format.format(item[mode + index])} pts`).join(" · ")}
           </li>)}</ul>
         </details>
+        <ul className="hidden text-sm print:block">{data.map(item => <li key={item.month}>
+          {item.label}: {names.map((name, index) => `${name} ${format.format(item[mode + index])} pts`).join(" · ")}
+        </li>)}</ul>
       </>}
   </section>;
 }

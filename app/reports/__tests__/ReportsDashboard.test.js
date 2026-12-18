@@ -37,7 +37,7 @@ test("shows monthly rank changes, filters the extract and distinguishes an empty
 
     fireEvent.change(screen.getByLabelText("Comparar com outra turma"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Ganhos por mês" }));
-    expect(screen.getByText(/fevereiro de 2025: Turma A 0 pts · Turma B 12 pts/)).toBeInTheDocument();
+    expect(within(screen.getByText("Valores por mês").closest("details")).getByText(/fevereiro de 2025: Turma A 0 pts · Turma B 12 pts/)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Situação no extrato"), { target: { value: "Pendente" } });
     expect(screen.getByText("1 registro no mês selecionado")).toBeInTheDocument();
@@ -45,6 +45,33 @@ test("shows monthly rank changes, filters the extract and distinguishes an empty
 
     fireEvent.change(screen.getByLabelText("Mês de cadastro"), { target: { value: "2025-03" } });
     expect(screen.getByText(/Nenhum lançamento cadastrado neste mês/)).toBeInTheDocument();
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
+test("paginates the extract and returns to page one when filtering by class", async () => {
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => [
+      ...Array.from({ length: 16 }, () => point(1, "Turma A", "02", 1)),
+      point(2, "Turma B", "02", 2),
+    ] })
+    .mockResolvedValueOnce({ ok: true, json: async () => [
+      { id: 1, nome: "Turma A", anoLetivo: year }, { id: 2, nome: "Turma B", anoLetivo: year },
+    ] });
+  try {
+    render(<ReportsDashboard initialMonth="2025-02" />);
+    await screen.findByText("Página 1 de 2 · 1–15 de 17");
+    fireEvent.click(screen.getByRole("button", { name: "Próxima" }));
+    expect(screen.getByText("Página 2 de 2 · 16–17 de 17")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Próxima" })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText("Turma no extrato"), { target: { value: "1" } });
+    expect(screen.getByText("Página 1 de 2 · 1–15 de 16")).toBeInTheDocument();
+    const extract = screen.getByRole("heading", { name: "Extrato de lançamentos" }).closest("section");
+    expect(within(extract).queryByText("Turma B", { selector: "td" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Anterior" })).toBeDisabled();
   } finally {
     global.fetch = originalFetch;
   }
