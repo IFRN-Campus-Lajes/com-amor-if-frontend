@@ -5,8 +5,8 @@ import { MessageProvider } from "../providers/MessageProvider";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
 
-const deafultFont = Poppins({
-  weight: "400",
+const poppins = Poppins({
+  weight: ["400", "500", "600", "700", "800", "900"],
   subsets: ["latin"],
 });
 
@@ -18,8 +18,8 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <AuthProvider>
-      <html lang="en" className="scroll-smooth">
-        <body className={deafultFont.className}>
+      <html lang="pt-BR" className="scroll-smooth">
+        <body className={poppins.className}>
           <MessageProvider>
             <div className="flex flex-col min-h-screen">
               <Header />
