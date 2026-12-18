@@ -202,15 +202,14 @@ function ReportContent({ data, classId, initialMonth, initialSense, initialCompa
     <style>{`@page { margin: 18mm 13mm 20mm; }`}</style>
     {classId && <Link className="text-sm font-semibold text-primary-dark underline print:hidden" href="/reports">Voltar à visão geral</Link>}
     <header className="print:hidden rounded-2xl bg-gradient-to-br from-primary-dark via-primary-dark to-primary px-5 py-8 text-white shadow-sm sm:px-8">
-      <div className="flex items-center gap-3 text-sm font-semibold text-white/90">
-        <span aria-hidden="true" className="report-bars flex h-8 items-end gap-1 border-b-2 border-white/70 px-1 pb-1">
+      <div className="flex items-center gap-3">
+        <span aria-hidden="true" className="report-bars flex h-8 shrink-0 items-end gap-1 border-b-2 border-white/70 px-1 pb-1">
           <span className="h-2 w-1.5 rounded-t-sm bg-white" />
           <span className="h-4 w-1.5 rounded-t-sm bg-white" />
           <span className="h-6 w-1.5 rounded-t-sm bg-amber-300" />
         </span>
-        Corrida das Turmas
+        <h1 className="min-w-0 break-words text-3xl font-black">{classId ? className || "Relatório da turma" : "Relatório de pontuações"}</h1>
       </div>
-      <h1 className="mt-1 break-words text-3xl font-black">{classId ? className || "Relatório da turma" : "Relatório de pontuações"}</h1>
       <p className="mt-2 max-w-3xl text-sm text-white/90">Histórico reconstruído · mês de cadastro e situação atual.</p>
     </header>
     <section className={panel + " print:hidden"} aria-label="Filtros do relatório">
